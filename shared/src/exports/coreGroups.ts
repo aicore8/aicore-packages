@@ -7,6 +7,9 @@ export type CoreGroupServerExports = {
   GetCurrentJob(src: number): JobMembership | null;
   GetDutyJob(src: number): string | null;
   SetDuty(src: number, job: string | null): boolean;
+  /** The calling resource's jobs that go on duty only at its duty points (replaces its list; dropped when it stops). */
+  SetDutyStationJobs(jobs: string[]): void;
+  IsDutyStationJob(job: string): boolean;
   SetJob(src: number, job: string, grade: number): boolean;
   RemoveJob(src: number, job: string): boolean;
   GetOnDutyCount(job: string): number;
