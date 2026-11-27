@@ -37,12 +37,21 @@ export class WriteQueue {
   }
 
   private async run(label: string, task: () => Promise<unknown>): Promise<void> {
+    // Answer timeouts while the database still answers (the probe passed): the statement itself is too slow, so
+    // after a few it is reported instead of looping forever.
+    let slow = 0;
     for (;;) {
       try {
         await task();
         return;
       } catch (error) {
         if (!mysql.health.isConnectionError(error))
+          return this.onError(label, error);
+        if (
+          mysql.health.isTimeoutError(error) &&
+          mysql.health.isUp() &&
+          ++slow >= 3
+        )
           return this.onError(label, error);
         // Never a tight loop: a second apart even when the probe already answered.
         await Promise.all([

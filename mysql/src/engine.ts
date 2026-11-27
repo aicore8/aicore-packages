@@ -8,7 +8,7 @@ import {
   type Params,
 } from "./args";
 import { queryTimeout } from "./config";
-import { noteFailure } from "./health";
+import { isTimeoutError, noteFailure } from "./health";
 import { logQuery } from "./log";
 import { getPool } from "./pool";
 import { fixBlobs, shapeResult, type QueryType } from "./result";
@@ -50,14 +50,26 @@ async function textQuery(
 ): Promise<unknown> {
   wake();
   return watched(async () => {
-    const target = conn ?? (await getPool());
-    const [result, fields] = await target.query({
-      sql,
-      values,
-      timeout: timeoutFor(sql),
-    });
-    fixBlobs(result, fields as FieldPacket[] | undefined);
-    return result;
+    const timeout = timeoutFor(sql);
+    if (conn || timeout === undefined) {
+      const target = conn ?? (await getPool());
+      const [result, fields] = await target.query({ sql, values, timeout });
+      fixBlobs(result, fields as FieldPacket[] | undefined);
+      return result;
+    }
+    // mysql2's timeout only rejects: the statement keeps running and its pooled connection stays busy until the
+    // server answers. A timed-out statement's connection is dropped instead, so it never pins the pool.
+    const own = await (await getPool()).getConnection();
+    try {
+      const [result, fields] = await own.query({ sql, values, timeout });
+      own.release();
+      fixBlobs(result, fields as FieldPacket[] | undefined);
+      return result;
+    } catch (error) {
+      if (isTimeoutError(error)) own.destroy();
+      else own.release();
+      throw error;
+    }
   });
 }
 
@@ -129,8 +141,9 @@ export async function runTransaction(
 ): Promise<true> {
   const steps = parseTransaction(queries, params);
   const conn = await watched(async () => (await getPool()).getConnection());
+  let dropped = false;
   try {
-    await conn.beginTransaction();
+    await watched(() => conn.beginTransaction());
     for (const step of steps) {
       const started = performance.now();
       const result = await textQuery(conn, step.sql, step.values);
@@ -142,13 +155,26 @@ export async function runTransaction(
         result,
       );
     }
-    await conn.commit();
+    // A COMMIT that fails on a dead connection counts as one (callers retry through `health`).
+    await watched(() => conn.commit());
     return true;
   } catch (error) {
-    await conn.rollback().catch(() => undefined);
+    // A rollback on a black-holed connection could wait for TCP keepalive (hours): after 5 s the connection is
+    // dropped instead, which rolls the transaction back on the server.
+    const rolledBack = await Promise.race([
+      conn.rollback().then(
+        () => true,
+        () => false,
+      ),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), 5000)),
+    ]);
+    if (!rolledBack) {
+      dropped = true;
+      conn.destroy();
+    }
     throw error;
   } finally {
-    conn.release();
+    if (!dropped) conn.release();
   }
 }
 

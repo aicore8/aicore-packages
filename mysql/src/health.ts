@@ -1,4 +1,6 @@
-import { getPool, isReady } from "./pool";
+import { createConnection } from "mysql2/promise";
+import { poolOptions } from "./config";
+import { isReady } from "./pool";
 
 /**
  * Whether the database answers. A query that fails with a connection-class error (the server went away, refused the
@@ -28,6 +30,17 @@ const CONNECTION_CODES = new Set([
   "CR_SERVER_LOST",
   "CR_CONNECTION_ERROR",
 ]);
+
+/** Whether an error (or any error in its `cause` chain) is the answer timeout (the statement may still run). */
+export function isTimeoutError(error: unknown): boolean {
+  for (let e = error, depth = 0; e && depth < 5; depth++) {
+    if (typeof e !== "object") return false;
+    const { code, cause } = e as { code?: unknown; cause?: unknown };
+    if (code === "PROTOCOL_SEQUENCE_TIMEOUT") return true;
+    e = cause;
+  }
+  return false;
+}
 
 /** Whether an error (or any error in its `cause` chain) is a lost / refused / timed-out connection. */
 export function isConnectionError(error: unknown): boolean {
@@ -75,11 +88,25 @@ function setState(next: State): void {
       }
 }
 
+/**
+ * `SELECT 1` on a connection of its own, outside the pool: a pool full of statements that timed out (they keep
+ * running on the server) cannot hold the probe up.
+ */
 async function probe(): Promise<boolean> {
+  const {
+    connectionLimit: _limit,
+    maxIdle: _maxIdle,
+    idleTimeout: _idle,
+    ...options
+  } = poolOptions(1);
   try {
-    const pool = await getPool();
-    await pool.query({ sql: "SELECT 1", timeout: 5000 });
-    return true;
+    const conn = await createConnection({ ...options, connectTimeout: 5000 });
+    try {
+      await conn.query({ sql: "SELECT 1", timeout: 5000 });
+      return true;
+    } finally {
+      conn.destroy();
+    }
   } catch {
     return false;
   }
@@ -124,4 +151,5 @@ export const health = {
     return () => listeners.delete(fn);
   },
   isConnectionError,
+  isTimeoutError,
 };
