@@ -136,6 +136,7 @@ export {
   type Guard,
   type ParsedInputOptions,
 } from "./gate";
+export { hands, handsFree } from "./hands";
 export { createDatabaseTables } from "./database";
 export {
   callExport,
