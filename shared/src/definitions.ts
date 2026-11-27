@@ -23,4 +23,6 @@ export interface AccountTypeDefinition {
   label: string;
   start: number;
   allowNegative: boolean;
+  /** With `allowNegative`: how far below zero it may go (0 = no limit). */
+  debtLimit?: number;
 }
