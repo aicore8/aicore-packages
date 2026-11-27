@@ -44,6 +44,8 @@ export interface InventoryAdapter {
   canCarryItems?(inv: InventoryRef, items: CarryItem[]): boolean;
   getItems(inv: InventoryRef): InventoryStack[];
   clearInventory(inv: InventoryRef): void;
+  /** Writes a player's inventory now (`done(true)` once written); absent when the inventory has no export for it. */
+  savePlayer?(source: number, done: (saved: boolean) => void): void;
   registerStash(stash: StashDefinition): void;
   /** Opens a stash or another player's inventory on the player's screen, without range checks. */
   openInventory(source: number, inv: InventoryRef): boolean;

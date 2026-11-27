@@ -9,7 +9,11 @@ import type {
 } from "./items";
 
 /** One item of a combined carry check (`CanCarryItems`). */
-export type CarryItem = { name: string; count: number; metadata?: ItemMetadata };
+export type CarryItem = {
+  name: string;
+  count: number;
+  metadata?: ItemMetadata;
+};
 
 /** ai-core's server inventory exports; the active inventory answers them (false / 0 / empty while none runs). */
 export type InventoryServerExports = {
@@ -43,6 +47,11 @@ export type InventoryServerExports = {
   CanCarryItems(inv: InventoryRef, items: CarryItem[]): boolean;
   GetItems(inv: InventoryRef): InventoryStack[];
   ClearInventory(inv: InventoryRef): void;
+  /**
+   * Writes a player's inventory to the database now: `done(true)` once written, `done(false)` when the inventory has
+   * no such way, the player has no inventory loaded, or the write failed (the inventory's own timer still saves it).
+   */
+  SaveInventory(source: number, done: (saved: boolean) => void): void;
   /** Kept by ai-core and registered again with every inventory that becomes active. */
   RegisterStash(
     name: string,
@@ -70,7 +79,11 @@ export type InventoryServerExports = {
   /** Names of every item a handler is registered for (`RegisterUsableItem`). */
   GetUsableItems(): string[];
   /** Replaces the metadata of the stack at `slot` (weapon ammo, components, tint...); false when it could not. */
-  SetItemMetadata(inv: InventoryRef, slot: number, metadata: ItemMetadata): boolean;
+  SetItemMetadata(
+    inv: InventoryRef,
+    slot: number,
+    metadata: ItemMetadata,
+  ): boolean;
   /** Sets a player's weight limit in grams until the inventory reloads it; false when the inventory has no way. */
   SetMaxWeight(source: number, grams: number): boolean;
 };

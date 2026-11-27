@@ -42,7 +42,11 @@ export type AiInventoryServerExports = {
   /** Whether all the items fit together (summed weight, shared stack room and grid space). */
   CanCarryItems(
     inv: number | string,
-    items: Array<{ name: string; count: number; metadata?: Record<string, unknown> }>,
+    items: Array<{
+      name: string;
+      count: number;
+      metadata?: Record<string, unknown>;
+    }>,
   ): boolean;
   /** `handler` returning false keeps the item (otherwise the item's "consume" amount is taken). */
   RegisterUsableItem(
@@ -67,6 +71,8 @@ export type AiInventoryServerExports = {
   ): void;
   OpenInventory(source: number, inv: number | string): boolean;
   ClearInventory(inv: number | string): void;
+  /** Writes a player's inventory now: `done(true)` once written, `done(false)` when not loaded or the write failed. */
+  SavePlayerInventory(source: number, done: (saved: boolean) => void): void;
   /** One item definition (ox shape), or every one by name when `name` is left out. */
   Items(name?: string): unknown;
   /** An inventory's carried weight and limit (grams), null when it is not loaded. */

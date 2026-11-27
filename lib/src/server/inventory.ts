@@ -55,6 +55,12 @@ export const inventory = {
     core.CanCarryItems(inv, items),
   /** Every stack of an inventory with its item label. */
   getItems: (inv: InventoryRef): InventoryStack[] => core.GetItems(inv),
+  /**
+   * Writes a player's inventory to the database now; true once written, false when the active inventory has no way
+   * (its own timer still saves it). For hand-overs that also store something elsewhere: save the items first.
+   */
+  save: (source: number): Promise<boolean> =>
+    new Promise((resolve) => core.SaveInventory(source, resolve)),
   /** Empties an inventory. */
   clearInventory: (inv: InventoryRef): void => core.ClearInventory(inv),
   /** Registers a stash (`jobs` empty: everyone may open it); ai-core registers it again with any inventory that starts later. */
