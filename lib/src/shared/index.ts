@@ -15,8 +15,8 @@ export {
 } from "./strict";
 export { fail, isActionOk, replyError, type ActionResult } from "./action";
 export { distance, flatDistance, headingTo, nearestOf, type Vec3 } from "./vec";
-export { pickRandom, randomInt, rollChance } from "./random";
-export { ServerClock } from "./clock";
+export { pickRandom, pickWeighted, randomInt, rollChance } from "./random";
+export { inHours, ServerClock } from "./clock";
 export {
   formatWeight,
   groupDigits,

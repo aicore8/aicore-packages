@@ -20,3 +20,12 @@ export class ServerClock {
     return serverTime - this.offset;
   }
 }
+
+/**
+ * Whether `hour` (0-23) falls in the opening hours `from`..`to`, both included; a span past midnight (22..4) wraps,
+ * and `from === to` means always (kora_robberies' inHours).
+ */
+export function inHours(hour: number, from: number, to: number): boolean {
+  if (from === to) return true;
+  return from < to ? hour >= from && hour <= to : hour >= from || hour <= to;
+}
