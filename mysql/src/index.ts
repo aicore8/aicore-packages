@@ -83,6 +83,11 @@ export const mysql = {
       );
       return false;
     }),
+  /** `transaction` that rejects with the database's error instead (callers that retry by its code). */
+  transactionOrThrow: (
+    queries: TransactionInput,
+    params?: Params,
+  ): Promise<true> => runTransaction(resource, queries, params),
   /** Queries on one connection inside `work`; return false to roll back. True when committed. */
   startTransaction: (
     work: (query: TransactionQuery) => Promise<boolean | void>,

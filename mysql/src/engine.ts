@@ -8,7 +8,7 @@ import {
   type Params,
 } from "./args";
 import { queryTimeout } from "./config";
-import { isTimeoutError, noteFailure } from "./health";
+import { isTimeoutError, killQuery, noteFailure } from "./health";
 import { logQuery } from "./log";
 import { getPool } from "./pool";
 import { fixBlobs, shapeResult, type QueryType } from "./result";
@@ -43,6 +43,31 @@ async function watched<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Drops a connection whose statement timed out: mysql2's timeout only rejects, so the statement is stopped on the
+ * server (`KILL QUERY`) and the connection destroyed, never handed back to the pool still busy.
+ */
+function dropTimedOut(conn: PoolConnection): void {
+  void killQuery(conn.threadId);
+  conn.destroy();
+}
+
+/** `work` on a pool connection of its own, released after it, dropped when it timed out. */
+async function onOwnConnection<T>(
+  work: (conn: PoolConnection) => Promise<T>,
+): Promise<T> {
+  const own = await (await getPool()).getConnection();
+  try {
+    const result = await work(own);
+    own.release();
+    return result;
+  } catch (error) {
+    if (isTimeoutError(error)) dropTimedOut(own);
+    else own.release();
+    throw error;
+  }
+}
+
 async function textQuery(
   conn: PoolConnection | null,
   sql: string,
@@ -57,19 +82,11 @@ async function textQuery(
       fixBlobs(result, fields as FieldPacket[] | undefined);
       return result;
     }
-    // mysql2's timeout only rejects: the statement keeps running and its pooled connection stays busy until the
-    // server answers. A timed-out statement's connection is dropped instead, so it never pins the pool.
-    const own = await (await getPool()).getConnection();
-    try {
+    return onOwnConnection(async (own) => {
       const [result, fields] = await own.query({ sql, values, timeout });
-      own.release();
       fixBlobs(result, fields as FieldPacket[] | undefined);
       return result;
-    } catch (error) {
-      if (isTimeoutError(error)) own.destroy();
-      else own.release();
-      throw error;
-    }
+    });
   });
 }
 
@@ -103,18 +120,18 @@ export async function runExecute(
   const type = executeType(query);
   const batches = parseExecute(query, params);
   const pool = await getPool();
+  const timeout = timeoutFor(query);
   const results: unknown[] = [];
 
   for (const values of batches.length ? batches : [[]]) {
     wake();
     const started = performance.now();
+    const options = { sql: query, values, typeCast: typeCastExecute, timeout };
+    // A timed statement runs on a connection of its own, like text queries (`onOwnConnection`).
     const [result, fields] = await watched(() =>
-      pool.execute({
-        sql: query,
-        values,
-        typeCast: typeCastExecute,
-        timeout: timeoutFor(query),
-      }),
+      timeout === undefined
+        ? pool.execute(options)
+        : onOwnConnection((own) => own.execute(options)),
     );
     fixBlobs(result, fields as FieldPacket[] | undefined);
     logQuery(resource, query, performance.now() - started, values, result);
@@ -142,8 +159,10 @@ export async function runTransaction(
   const steps = parseTransaction(queries, params);
   const conn = await watched(async () => (await getPool()).getConnection());
   let dropped = false;
+  // mysql2's beginTransaction / commit send no timeout: on a black-holed socket they would wait for TCP to give up.
+  const timeout = queryTimeout() > 0 ? queryTimeout() : undefined;
   try {
-    await watched(() => conn.beginTransaction());
+    await watched(() => conn.query({ sql: "START TRANSACTION", timeout }));
     for (const step of steps) {
       const started = performance.now();
       const result = await textQuery(conn, step.sql, step.values);
@@ -155,10 +174,18 @@ export async function runTransaction(
         result,
       );
     }
-    // A COMMIT that fails on a dead connection counts as one (callers retry through `health`).
-    await watched(() => conn.commit());
+    // A COMMIT that fails on a dead connection counts as one (callers retry through `health`). Whether a COMMIT whose
+    // answer timed out went in is the caller's question (money batches carry a marker row).
+    await watched(() => conn.query({ sql: "COMMIT", timeout }));
     return true;
   } catch (error) {
+    // A timed-out step or COMMIT: the statement is stopped and the connection dropped, which rolls back what did
+    // not commit.
+    if (isTimeoutError(error)) {
+      dropped = true;
+      dropTimedOut(conn);
+      throw error;
+    }
     // A rollback on a black-holed connection could wait for TCP keepalive (hours): after 5 s the connection is
     // dropped instead, which rolls the transaction back on the server.
     const rolledBack = await Promise.race([

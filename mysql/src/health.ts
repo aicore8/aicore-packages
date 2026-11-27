@@ -92,19 +92,45 @@ function setState(next: State): void {
  * `SELECT 1` on a connection of its own, outside the pool: a pool full of statements that timed out (they keep
  * running on the server) cannot hold the probe up.
  */
-let probeOptions: ConnectionOptions | null = null;
-async function probe(): Promise<boolean> {
-  if (!probeOptions) {
+let sideOptions: ConnectionOptions | null = null;
+/** Options for a connection outside the pool (the probe, KILL QUERY), read once. */
+function side(): ConnectionOptions {
+  if (!sideOptions) {
     const {
       connectionLimit: _limit,
       maxIdle: _maxIdle,
       idleTimeout: _idle,
       ...options
     } = poolOptions(1);
-    probeOptions = { ...options, connectTimeout: 5000 };
+    sideOptions = { ...options, connectTimeout: 5000 };
   }
+  return sideOptions;
+}
+
+/**
+ * Stops a statement that timed out on the server (`KILL QUERY` from a side connection): dropping its connection alone
+ * leaves it running, and the pool's replacement would let server threads grow past the pool size.
+ */
+export async function killQuery(threadId: number): Promise<void> {
   try {
-    const conn = await createConnection(probeOptions);
+    const conn = await createConnection(side());
+    try {
+      await conn.query({
+        sql: "KILL QUERY ?",
+        values: [threadId],
+        timeout: 5000,
+      });
+    } finally {
+      conn.destroy();
+    }
+  } catch {
+    // Already finished, or the database is down (the probe reports that).
+  }
+}
+
+async function probe(): Promise<boolean> {
+  try {
+    const conn = await createConnection(side());
     try {
       await conn.query({ sql: "SELECT 1", timeout: 5000 });
       return true;
