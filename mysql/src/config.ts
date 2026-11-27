@@ -7,6 +7,9 @@ import { typeCast } from "./typeCast";
 
 export const slowQueryWarning = (): number =>
   GetConvarInt("mysql_slow_query_warning", 200);
+/** Milliseconds a statement may wait for its answer before it fails (`ai_mysql_query_timeout`, 0 = no limit). */
+export const queryTimeout = (): number =>
+  Math.max(0, GetConvarInt("ai_mysql_query_timeout", 60_000));
 export const resultSetWarning = (): number =>
   GetConvarInt("mysql_resultset_warning", 1000);
 
@@ -67,8 +70,12 @@ export let namedPlaceholders = true;
 
 /** mysql2 pool options from `mysql_connection_string` (URI or `key=value;` form). */
 export function poolOptions(connectionLimit: number): PoolOptions {
-  const connection =
-    GetConvar("mysql_connection_string", "") || "mysql://root@localhost";
+  const configured = GetConvar("mysql_connection_string", "");
+  if (!configured)
+    console.log(
+      `^3[mysql] ${GetCurrentResourceName()}: mysql_connection_string is empty or this resource may not read it, trying mysql://root@localhost. Set it in env.cfg ("set mysql_connection_string ...") and check that no add_convar_permission line hides it.^0`,
+    );
+  const connection = configured || "mysql://root@localhost";
   const raw: Record<string, unknown> = connection.includes("mysql://")
     ? parseUri(connection)
     : parseKeyValue(connection);

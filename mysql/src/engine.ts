@@ -7,6 +7,8 @@ import {
   parseTransaction,
   type Params,
 } from "./args";
+import { queryTimeout } from "./config";
+import { noteFailure } from "./health";
 import { logQuery } from "./log";
 import { getPool } from "./pool";
 import { fixBlobs, shapeResult, type QueryType } from "./result";
@@ -22,16 +24,41 @@ const resourceName = GetCurrentResourceName();
 /** Wakes this resource right away so the promise continuation of a finished query runs without waiting a tick. */
 const wake = (): void => ScheduleResourceTick(resourceName);
 
+/** Schema changes may run for minutes on a big table: they never get the answer timeout. */
+const SCHEMA_CHANGE = /^\s*(CREATE|ALTER|DROP|TRUNCATE|RENAME|OPTIMIZE)\b/i;
+
+/** The answer timeout for one statement (undefined = none). */
+function timeoutFor(sql: string): number | undefined {
+  const ms = queryTimeout();
+  return ms > 0 && !SCHEMA_CHANGE.test(sql) ? ms : undefined;
+}
+
+/** Lets the health watch see every failure (a lost connection starts the probe), then rethrows it. */
+async function watched<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    noteFailure(error);
+    throw error;
+  }
+}
+
 async function textQuery(
   conn: PoolConnection | null,
   sql: string,
   values: unknown[],
 ): Promise<unknown> {
   wake();
-  const target = conn ?? (await getPool());
-  const [result, fields] = await target.query(sql, values);
-  fixBlobs(result, fields as FieldPacket[] | undefined);
-  return result;
+  return watched(async () => {
+    const target = conn ?? (await getPool());
+    const [result, fields] = await target.query({
+      sql,
+      values,
+      timeout: timeoutFor(sql),
+    });
+    fixBlobs(result, fields as FieldPacket[] | undefined);
+    return result;
+  });
 }
 
 export async function runQuery(
@@ -69,11 +96,14 @@ export async function runExecute(
   for (const values of batches.length ? batches : [[]]) {
     wake();
     const started = performance.now();
-    const [result, fields] = await pool.execute({
-      sql: query,
-      values,
-      typeCast: typeCastExecute,
-    });
+    const [result, fields] = await watched(() =>
+      pool.execute({
+        sql: query,
+        values,
+        typeCast: typeCastExecute,
+        timeout: timeoutFor(query),
+      }),
+    );
     fixBlobs(result, fields as FieldPacket[] | undefined);
     logQuery(resource, query, performance.now() - started, values, result);
     if (!unpack) results.push(result);
@@ -98,7 +128,7 @@ export async function runTransaction(
   params: Params,
 ): Promise<true> {
   const steps = parseTransaction(queries, params);
-  const conn = await (await getPool()).getConnection();
+  const conn = await watched(async () => (await getPool()).getConnection());
   try {
     await conn.beginTransaction();
     for (const step of steps) {
@@ -134,7 +164,7 @@ export type TransactionQuery = (
 export async function runStartTransaction(
   work: (query: TransactionQuery) => Promise<boolean | void>,
 ): Promise<boolean> {
-  const conn = await (await getPool()).getConnection();
+  const conn = await watched(async () => (await getPool()).getConnection());
   let closed = false;
   const timer = setTimeout(() => (closed = true), 30_000);
   try {

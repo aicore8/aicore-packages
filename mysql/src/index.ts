@@ -15,6 +15,7 @@ import {
   type TransactionQuery,
 } from "./engine";
 import { emitError, errorText } from "./log";
+import { health } from "./health";
 import { closePool, getPool, isReady, setPoolSize } from "./pool";
 import { typedDb } from "./typed";
 import { recordError } from "./stats";
@@ -92,6 +93,8 @@ export const mysql = {
     }),
   setPoolSize,
   close: closePool,
+  /** Whether the database answers: `isUp()`, `whenUp()`, `onChange(fn)`, `isConnectionError(error)`. */
+  health,
 };
 
 /**
