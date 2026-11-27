@@ -63,6 +63,9 @@ export type AiCoreServerExports = {
   VrpPermissionAsked(permission: string): boolean;
   SwitchCharacter(src: number): boolean;
 
+  /** The panel switch for qb-core's client vehicle callbacks by players who are not admins. */
+  QbPlayerSpawns(): boolean;
+
   GetMeta(src: number, key: string): unknown;
   SetMeta(src: number, key: string, value: unknown): boolean;
 
