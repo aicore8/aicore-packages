@@ -23,6 +23,13 @@ function reply(source: number, text: string, kind: NotificationKind): void {
   else log.info(text);
 }
 
+/** Every command's rate limit: one playerDropped listener for all of them (one each passes Node's listener cap). */
+const limits = new Set<RateLimit>();
+on("playerDropped", () => {
+  const source = Number(globalThis.source);
+  for (const limit of limits) limit.release(source);
+});
+
 export class Command {
   readonly info: CommandInfo;
   private readonly usage: string;
@@ -42,7 +49,7 @@ export class Command {
     rate: { count: number; windowMs: number },
   ) {
     this.rate = new RateLimit(rate.count, rate.windowMs);
-    on("playerDropped", () => this.rate.release(Number(globalThis.source)));
+    limits.add(this.rate);
     this.info = { names, help, params: params.map((p) => ({ ...p })), aces };
     this.usage = [
       `/${names[0]}`,
