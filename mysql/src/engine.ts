@@ -220,8 +220,10 @@ export async function runStartTransaction(
   const conn = await watched(async () => (await getPool()).getConnection());
   let closed = false;
   const timer = setTimeout(() => (closed = true), 30_000);
+  const timeout = queryTimeout() > 0 ? queryTimeout() : undefined;
+  let dropped = false;
   try {
-    await conn.beginTransaction();
+    await watched(() => conn.query({ sql: "START TRANSACTION", timeout }));
     const commit = await work(async (query, params) => {
       if (closed)
         throw new Error("Transaction has timed out after 30 seconds.");
@@ -233,14 +235,19 @@ export async function runStartTransaction(
       await conn.rollback();
       return false;
     }
-    await conn.commit();
+    await watched(() => conn.query({ sql: "COMMIT", timeout }));
     return true;
   } catch (error) {
+    if (isTimeoutError(error)) {
+      dropped = true;
+      dropTimedOut(conn);
+      throw error;
+    }
     await conn.rollback().catch(() => undefined);
     throw error;
   } finally {
     clearTimeout(timer);
     closed = true;
-    conn.release();
+    if (!dropped) conn.release();
   }
 }
