@@ -7,6 +7,7 @@ import {
 import { createLogger, formatText } from "../../shared";
 import { loadLocaleTexts } from "../../fivem/locale";
 import { notify } from "../notify";
+import { RateLimit } from "../rateLimit";
 
 const resource = GetCurrentResourceName();
 const log = createLogger(resource);
@@ -25,6 +26,8 @@ function reply(source: number, text: string, kind: NotificationKind): void {
 export class Command {
   readonly info: CommandInfo;
   private readonly usage: string;
+  /** Per player: a client can run `ExecuteCommand` in a loop; runs past the limit are dropped silently. */
+  private readonly rate: RateLimit;
 
   constructor(
     names: string[],
@@ -36,7 +39,10 @@ export class Command {
       args: Record<string, unknown>,
       raw: string,
     ) => unknown,
+    rate: { count: number; windowMs: number },
   ) {
+    this.rate = new RateLimit(rate.count, rate.windowMs);
+    on("playerDropped", () => this.rate.release(Number(globalThis.source)));
     this.info = { names, help, params: params.map((p) => ({ ...p })), aces };
     this.usage = [
       `/${names[0]}`,
@@ -68,6 +74,7 @@ export class Command {
   }
 
   run(source: number, name: string, raw: string[], line: string): void {
+    if (source > 0 && !this.rate.take(source)) return;
     if (!this.allowed(source, name))
       return reply(source, t("COMMAND_NOT_ALLOWED"), "error");
     const args = this.parse(raw);

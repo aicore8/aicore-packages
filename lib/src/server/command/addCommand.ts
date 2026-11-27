@@ -24,6 +24,8 @@ export interface CommandOptions<P extends readonly CommandParam[]> {
    * allowed any. ai-core grants `command.<name>` to listed principals; `command.<name>` always allows (server.cfg, txAdmin).
    */
   restricted?: boolean | string | string[];
+  /** Runs a player may make (default 3 a second); the console is never limited. */
+  rate?: { count: number; windowMs: number };
 }
 
 /** `source` is 0 for the server console; `raw` is the whole typed line. A thrown error or rejection is logged. */
@@ -70,6 +72,7 @@ export function addCommand<
       args: Record<string, unknown>,
       raw: string,
     ) => unknown,
+    options.rate ?? { count: 3, windowMs: 1000 },
   );
   // Registered unrestricted: the permission is ours (ACE list + `command.<name>`), so a refusal can say why.
   for (const n of names)
