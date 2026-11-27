@@ -1,4 +1,4 @@
-import { createConnection } from "mysql2/promise";
+import { createConnection, type ConnectionOptions } from "mysql2/promise";
 import { poolOptions } from "./config";
 import { isReady } from "./pool";
 
@@ -92,15 +92,19 @@ function setState(next: State): void {
  * `SELECT 1` on a connection of its own, outside the pool: a pool full of statements that timed out (they keep
  * running on the server) cannot hold the probe up.
  */
+let probeOptions: ConnectionOptions | null = null;
 async function probe(): Promise<boolean> {
-  const {
-    connectionLimit: _limit,
-    maxIdle: _maxIdle,
-    idleTimeout: _idle,
-    ...options
-  } = poolOptions(1);
+  if (!probeOptions) {
+    const {
+      connectionLimit: _limit,
+      maxIdle: _maxIdle,
+      idleTimeout: _idle,
+      ...options
+    } = poolOptions(1);
+    probeOptions = { ...options, connectTimeout: 5000 };
+  }
   try {
-    const conn = await createConnection({ ...options, connectTimeout: 5000 });
+    const conn = await createConnection(probeOptions);
     try {
       await conn.query({ sql: "SELECT 1", timeout: 5000 });
       return true;

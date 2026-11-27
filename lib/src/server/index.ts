@@ -47,17 +47,18 @@ export class WriteQueue {
       } catch (error) {
         if (!mysql.health.isConnectionError(error))
           return this.onError(label, error);
+        // Never a tight loop: a second apart even when the probe already answered.
+        await Promise.all([
+          mysql.health.whenUp(),
+          new Promise((resolve) => setTimeout(resolve, 1000)),
+        ]);
+        // Counted once the probe is done: a timeout while the database answers again is the statement's own.
         if (
           mysql.health.isTimeoutError(error) &&
           mysql.health.isUp() &&
           ++slow >= 3
         )
           return this.onError(label, error);
-        // Never a tight loop: a second apart even when the probe already answered.
-        await Promise.all([
-          mysql.health.whenUp(),
-          new Promise((resolve) => setTimeout(resolve, 1000)),
-        ]);
       }
     }
   }
