@@ -9,6 +9,9 @@ import type {
 } from "./items";
 import type { CarryItem } from "./exports";
 
+/** One item total that changed in a player's inventory. */
+export type ItemCountChange = [item: string, count: number, previous: number];
+
 /** One inventory resource behind the layer (server side). Adapters translate calls and nothing else. */
 export interface InventoryAdapter {
   /** The inventory's resource name (detection, version check, panel choice). */
@@ -69,6 +72,10 @@ export interface InventoryAdapter {
   registerShop?(shop: ShopDefinition): void;
   /** Opens a registered shop on the player's screen, without range checks; false when it could not. */
   openShop?(source: number, name: string): boolean;
+  /** Calls `listener` when a player's item totals changed (moves inside the inventory are none); absent when the inventory does not tell. */
+  onCount?(
+    listener: (source: number, changes: ItemCountChange[]) => void,
+  ): void;
 }
 
 /** One inventory resource behind the layer (client side). */

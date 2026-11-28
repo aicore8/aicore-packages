@@ -40,6 +40,8 @@ export const CORE = {
   inventoryChangedEvent: "ai-core:inventoryChanged",
   /** (src, name: string, status: Record<string, number> | null) a player used an item; status = the needs it gives, from inventories that define them. */
   itemUsedEvent: "ai-core:itemUsed",
+  /** (src, changes: ItemCountChange[]) a player's totals of these items changed, one event per player per change (a character switch is one: totals go to 0, then up from 0); only from inventories that report it (`ReportsItemCounts`, ai-inventory). A move or split inside the inventory is no change. */
+  itemCountEvent: "ai-core:itemCount",
   /** (src, killer: number | null, weaponHash: number, info: DeathInfo) a player with a loaded character died; fired from FXServer's `onPedDeath` (ai-core requires FXServer 38039+); `info` (`deaths.ts`) says who, how and from where, built on the server. */
   playerDiedEvent: "ai-core:playerDied",
 

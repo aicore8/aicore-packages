@@ -52,6 +52,8 @@ export type InventoryServerExports = {
    * no such way, the player has no inventory loaded, or the write failed (the inventory's own timer still saves it).
    */
   SaveInventory(source: number, done: (saved: boolean) => void): void;
+  /** Whether the active inventory reports item count changes (`CORE.itemCountEvent`); false while none runs. */
+  ReportsItemCounts(): boolean;
   /** Kept by ai-core and registered again with every inventory that becomes active. */
   RegisterStash(
     name: string,

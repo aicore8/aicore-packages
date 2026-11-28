@@ -61,6 +61,33 @@ export const inventory = {
    */
   save: (source: number): Promise<boolean> =>
     new Promise((resolve) => core.SaveInventory(source, resolve)),
+  /** Whether the active inventory reports item count changes (`onCount`); false while none runs. */
+  reportsCounts: (): boolean => core.ReportsItemCounts() === true,
+  /**
+   * Runs `handler(source, item, count, previous)` each time a player's total of an item changes (a move inside the
+   * inventory is none). Only inventories that report it send these (`reportsCounts`, ai-inventory); with another,
+   * check where it matters.
+   */
+  onCount: (
+    handler: (
+      source: number,
+      item: string,
+      count: number,
+      previous: number,
+    ) => void,
+  ): void => {
+    on(CORE.itemCountEvent, (source: unknown, changes: unknown) => {
+      if (typeof source !== "number" || !Array.isArray(changes)) return;
+      for (const c of changes as unknown[]) {
+        if (
+          Array.isArray(c) &&
+          typeof c[0] === "string" &&
+          typeof c[1] === "number"
+        )
+          handler(source, c[0], c[1], typeof c[2] === "number" ? c[2] : 0);
+      }
+    });
+  },
   /** Empties an inventory. */
   clearInventory: (inv: InventoryRef): void => core.ClearInventory(inv),
   /** Registers a stash (`jobs` empty: everyone may open it); ai-core registers it again with any inventory that starts later. */
