@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.10.0](https://github.com/aicore8/aicore-packages/compare/lib-v0.9.1...lib-v0.10.0) (2026-11-28)
+
+
+### New Features
+
+* inventory.save writes one player's inventory now ([33c6402](https://github.com/aicore8/aicore-packages/commit/33c6402e7737637aed4481c6851de82f50f4c915))
+* **lib:** hands.free / onBlocked / handsFree guard: not cuffed and not downed, from the player bags ([a04eaf6](https://github.com/aicore8/aicore-packages/commit/a04eaf619977b15cb525659a26b658bb8dc0a3e5))
+* **lib:** inHours and pickWeighted ([89178d0](https://github.com/aicore8/aicore-packages/commit/89178d0cfe28d874b4af33b59aede13dabca1af0))
+* **lib:** inventory.onCount and reportsCounts, item total changes from the inventory ([e56e915](https://github.com/aicore8/aicore-packages/commit/e56e9154213dfec5ba101978a20d73e6d1843400))
+* **lib:** onWeaponDamage, one read of every weapon hit with filters and cancel ([05fdde6](https://github.com/aicore8/aicore-packages/commit/05fdde6008d7672970751f68235be7516e70f9c7))
+* **lib:** per-player rate limit on commands (default 3 a second) ([dace24a](https://github.com/aicore8/aicore-packages/commit/dace24a5bf92a3e0b3f12833535a8d118635644a))
+* **lib:** routing bucket change events for players and entities, with filters ([25a4b06](https://github.com/aicore8/aicore-packages/commit/25a4b06c9fc35b99234dac6ac0b1e8b66ac4188b))
+* **mysql:** database health watch, query answer timeout, writes kept through an outage ([eda4443](https://github.com/aicore8/aicore-packages/commit/eda444335ca33e105d2b3a3fa57970a6d57f8ecc))
+
+
+### Bug Fixes
+
+* **lib:** count WriteQueue timeouts after the probe answered; build the probe options once ([5e9ff2c](https://github.com/aicore8/aicore-packages/commit/5e9ff2c6a0eb7eec1ed4bfdc60cc5013f53e7105))
+* **lib:** one playerDropped listener for every command's rate limit ([86e9286](https://github.com/aicore8/aicore-packages/commit/86e9286075b0206f2f23a86681b1af9f59db505c))
+* **lib:** onWeaponDamage victim filters match every entity the hit is for, not only the first ([e4e4403](https://github.com/aicore8/aicore-packages/commit/e4e44035ad72d3b400400b5e15b626ab2392db90))
+* **mysql:** drop a timed-out statement's connection, probe outside the pool, watch COMMIT ([5c84b4c](https://github.com/aicore8/aicore-packages/commit/5c84b4c96d40d2196ff1fd5f2777467915e376d9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @aicore8/shared bumped from ^0.8.1 to ^0.9.0
+    * @aicore8/mysql bumped from ^0.2.1 to ^0.3.0
+
 ## [0.9.1](https://github.com/aicore8/aicore-packages/compare/lib-v0.9.0...lib-v0.9.1) (2026-11-18)
 
 
