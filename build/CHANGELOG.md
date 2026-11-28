@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.4](https://github.com/aicore8/aicore-packages/compare/build-v0.2.3...build-v0.2.4) (2026-11-28)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @aicore8/shared bumped from ^0.8.1 to ^0.9.0
+
 ## [0.2.3](https://github.com/aicore8/aicore-packages/compare/build-v0.2.2...build-v0.2.3) (2026-11-18)
 
 

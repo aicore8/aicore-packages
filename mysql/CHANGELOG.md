@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/aicore8/aicore-packages/compare/mysql-v0.2.1...mysql-v0.3.0) (2026-11-28)
+
+
+### New Features
+
+* **mysql:** database health watch, query answer timeout, writes kept through an outage ([eda4443](https://github.com/aicore8/aicore-packages/commit/eda444335ca33e105d2b3a3fa57970a6d57f8ecc))
+
+
+### Bug Fixes
+
+* **lib:** count WriteQueue timeouts after the probe answered; build the probe options once ([5e9ff2c](https://github.com/aicore8/aicore-packages/commit/5e9ff2c6a0eb7eec1ed4bfdc60cc5013f53e7105))
+* **mysql:** drop a timed-out statement's connection, probe outside the pool, watch COMMIT ([5c84b4c](https://github.com/aicore8/aicore-packages/commit/5c84b4c96d40d2196ff1fd5f2777467915e376d9))
+* **mysql:** stop timed-out statements with KILL QUERY, time out START TRANSACTION / COMMIT, own connection for timed prepared statements ([7977050](https://github.com/aicore8/aicore-packages/commit/7977050ea7ca93b59c671e57af25a55a79c90d2c))
+* **mysql:** time out START TRANSACTION / COMMIT of interactive transactions too ([7aa84a9](https://github.com/aicore8/aicore-packages/commit/7aa84a9afbf1cc46b4e112590f2c12d19491c36b))
+
 ## [0.2.1](https://github.com/aicore8/aicore-packages/compare/mysql-v0.2.0...mysql-v0.2.1) (2026-11-18)
 
 

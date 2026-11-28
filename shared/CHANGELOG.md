@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0](https://github.com/aicore8/aicore-packages/compare/shared-v0.8.1...shared-v0.9.0) (2026-11-28)
+
+
+### New Features
+
+* inventory.save writes one player's inventory now ([33c6402](https://github.com/aicore8/aicore-packages/commit/33c6402e7737637aed4481c6851de82f50f4c915))
+* **lib:** inventory.onCount and reportsCounts, item total changes from the inventory ([e56e915](https://github.com/aicore8/aicore-packages/commit/e56e9154213dfec5ba101978a20d73e6d1843400))
+* **shared:** debtLimit on account type definitions ([977997d](https://github.com/aicore8/aicore-packages/commit/977997d762215e8011dcbb15f742f53a513edd6e))
+* **shared:** duty station export types ([b050a47](https://github.com/aicore8/aicore-packages/commit/b050a47c2db36e5651321dd69119c3899a4c6df3))
+* **shared:** type ai-core's QbPlayerSpawns export ([ef80a32](https://github.com/aicore8/aicore-packages/commit/ef80a328c496eb07f200a16be2832bf9403cd67c))
+
 ## [0.8.1](https://github.com/aicore8/aicore-packages/compare/shared-v0.8.0...shared-v0.8.1) (2026-11-18)
 
 
