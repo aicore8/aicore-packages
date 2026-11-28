@@ -178,7 +178,14 @@ export { phone } from "./phone";
 export { dispatch } from "./dispatch";
 export { money } from "./money";
 export { jobs } from "./jobs";
-export { buckets } from "./buckets";
+export {
+  buckets,
+  type BucketChangeHandler,
+  type BucketEntityKind,
+  type BucketList,
+  type EntityBucketFilter,
+  type PlayerBucketFilter,
+} from "./buckets";
 export { medical } from "./medical";
 export { billing } from "./billing";
 export { banking } from "./banking";
