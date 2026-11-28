@@ -179,6 +179,12 @@ export { dispatch } from "./dispatch";
 export { money } from "./money";
 export { jobs } from "./jobs";
 export {
+  onWeaponDamage,
+  type DamageVictimKind,
+  type WeaponDamage,
+  type WeaponDamageFilter,
+} from "./weaponDamage";
+export {
   buckets,
   type BucketChangeHandler,
   type BucketEntityKind,
