@@ -26,7 +26,7 @@ export interface WeaponDamage {
   readonly silenced: boolean;
   /** The part hit (an index); sent for damage types 2-3 only, else 0. */
   readonly component: number;
-  /** Network ids of the entities the hit is for: the victim, or the target players' peds when the client named none. */
+  /** Network ids of every entity the hit is for: the one the client named first, then the rest (target players' peds when it named none). */
   readonly victimNetIds: number[];
   /** A subscriber of this resource cancelled it (other resources' cancels are not seen). */
   readonly cancelled: boolean;
@@ -37,7 +37,7 @@ export interface WeaponDamage {
   cancel(): void;
 }
 
-/** Victim filters look at the first entity hit (`victimNetIds` lists every one). */
+/** Victim filters match when any entity the hit is for fits (`victimNetIds`); `victim` and `victimPlayer` on the hit are the first. */
 export interface WeaponDamageFilter {
   /** Only hits fired by this player; the subscription ends by itself when they drop. */
   attacker?: number;
@@ -157,23 +157,38 @@ function damaged(sender: unknown, data: unknown): void {
   collect(byAttacker?.get(attacker), weapon, lethal);
   if (due.length === 0 && !byVictim?.size) return;
 
-  // A hit the client named no entity for carries only the target players' peds in hitGlobalIds.
-  const victimNetId =
-    raw.hitGlobalId ||
-    (Array.isArray(raw.hitGlobalIds) ? (raw.hitGlobalIds[0] ?? 0) : 0);
-  let victim = victimNetId ? NetworkGetEntityFromNetworkId(victimNetId) : 0;
-  if (victim && !DoesEntityExist(victim)) victim = 0;
+  // Every entity the hit is for: the one the client named first, then hitGlobalIds (a hit the client named no entity
+  // for carries only the target players' peds there). Victim filters match any of them, so a second target named
+  // only in the list is not missed.
+  const victimNetIds: number[] = [];
+  if (raw.hitGlobalId) victimNetIds.push(raw.hitGlobalId);
+  if (Array.isArray(raw.hitGlobalIds))
+    for (const id of raw.hitGlobalIds)
+      if (typeof id === "number" && id && !victimNetIds.includes(id))
+        victimNetIds.push(id);
+  const victimNetId = victimNetIds[0] ?? 0;
+  let victim = 0;
   let victimPlayer: number | null = null;
   let victimKind: DamageVictimKind | null = null;
-  if (victim) {
-    const type = GetEntityType(victim);
-    if (type === 1) {
-      victimPlayer = playerOfPed(victim);
-      victimKind = victimPlayer === null ? "npc" : "player";
-    } else victimKind = KIND_OF_TYPE[type] ?? null;
+  const hitPlayers = new Set<number>();
+  const hitKinds = new Set<DamageVictimKind>();
+  for (const id of victimNetIds) {
+    const entity = NetworkGetEntityFromNetworkId(id);
+    if (!entity || !DoesEntityExist(entity)) continue;
+    const type = GetEntityType(entity);
+    const player = type === 1 ? playerOfPed(entity) : null;
+    const kind =
+      type === 1 ? (player === null ? "npc" : "player") : KIND_OF_TYPE[type];
+    if (player !== null) hitPlayers.add(player);
+    if (kind) hitKinds.add(kind);
+    if (id === victimNetId) {
+      victim = entity;
+      victimPlayer = player;
+      victimKind = kind ?? null;
+    }
   }
-  if (victimPlayer !== null)
-    collect(byVictim?.get(victimPlayer), weapon, lethal);
+  for (const player of hitPlayers)
+    collect(byVictim?.get(player), weapon, lethal);
   if (due.length === 0) return;
 
   const hit = new Hit(
@@ -189,16 +204,12 @@ function damaged(sender: unknown, data: unknown): void {
     lethal,
     raw.silenced === true,
     raw.hitComponent ?? 0,
-    Array.isArray(raw.hitGlobalIds)
-      ? raw.hitGlobalIds
-      : victimNetId
-        ? [victimNetId]
-        : [],
+    victimNetIds,
   );
   for (const s of due) {
-    if (s.victimPlayer !== undefined && s.victimPlayer !== victimPlayer)
+    if (s.victimPlayer !== undefined && !hitPlayers.has(s.victimPlayer))
       continue;
-    if (s.kinds && (victimKind === null || !s.kinds.has(victimKind))) continue;
+    if (s.kinds && ![...hitKinds].some((k) => s.kinds?.has(k))) continue;
     try {
       s.handler(hit);
     } catch (error) {
