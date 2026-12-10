@@ -4,6 +4,7 @@ export type * from "./player";
 export type * from "./logs";
 export type * from "./definitions";
 export type * from "./medical";
+export type * from "./voice";
 export type * from "./exports/coreServer";
 export type * from "./exports/coreMoney";
 export type * from "./exports/coreGroups";
