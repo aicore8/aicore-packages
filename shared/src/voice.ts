@@ -27,8 +27,11 @@ export interface VoiceAdapter {
   setSettings(settings: Record<string, unknown>): void;
   /** Replaces every frequency span (the panel's Frequencies tab). */
   setChannels(channels: Record<string, unknown>): void;
-  /** The frequency spans the voice script runs with now (its own file until ai-core sends some). */
-  getChannels(): Record<string, unknown>;
+  /** What the voice script runs with now (its own files and cfg convars until ai-core sends values); throws when unreadable. */
+  getConfig(): {
+    settings: Record<string, unknown>;
+    channels: Record<string, unknown>;
+  };
   /** A player's character info, null when they left their character. */
   setPlayer(source: number, info: VoicePlayer | null): void;
   setHooks(hooks: VoiceHooks): void;
