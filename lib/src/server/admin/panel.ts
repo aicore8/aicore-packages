@@ -109,6 +109,18 @@ export class AdminPanel extends PanelFiles {
     };
   }
 
+  /** Whether an edit would be taken, without storing it: the refusal (a lang key) or null. */
+  check(raw: unknown): string | null {
+    const patch = toPatch(raw);
+    const spec = patch ? this.schema.files[patch.file] : undefined;
+    if (!patch || !spec || patch.action === "run" || spec.memory)
+      return ERR.type;
+    return checkEdit(patch, spec, {
+      get: (file) => this.get(file),
+      rule: (file) => this.rules.get(file),
+    });
+  }
+
   /** A panel edit (ai-core checked the admin and the rate): validate, store, save, announce. */
   apply(admin: number, raw: unknown): AdminResult {
     const patch = toPatch(raw);
