@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/aicore8/aicore-packages/compare/lib-v0.10.0...lib-v0.11.0) (2026-12-10)
+
+
+### New Features
+
+* **admin:** dry-run check of a panel edit ([2b43462](https://github.com/aicore8/aicore-packages/commit/2b434624b7096f77426a50fac74399eac13ac3d7))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @aicore8/shared bumped from ^0.9.0 to ^0.10.0
+
 ## [0.10.0](https://github.com/aicore8/aicore-packages/compare/lib-v0.9.1...lib-v0.10.0) (2026-11-28)
 
 

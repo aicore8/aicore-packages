@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/aicore8/aicore-packages/compare/shared-v0.9.0...shared-v0.10.0) (2026-12-10)
+
+
+### New Features
+
+* **shared:** VoiceAdapter, VoiceHooks and VoicePlayer for ai-core's voice layer ([ee1c2d1](https://github.com/aicore8/aicore-packages/commit/ee1c2d1c1c3ad25883f757133d4db2075fd04fca))
+* **shared:** VoiceAdapter.getConfig replaces getChannels ([9258d9e](https://github.com/aicore8/aicore-packages/commit/9258d9edbc2a00f998dd744d2faf44828798629c))
+
 ## [0.9.0](https://github.com/aicore8/aicore-packages/compare/shared-v0.8.1...shared-v0.9.0) (2026-11-28)
 
 
