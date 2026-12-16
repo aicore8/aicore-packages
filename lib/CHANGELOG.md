@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.1](https://github.com/aicore8/aicore-packages/compare/lib-v0.11.0...lib-v0.11.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **lib:** readVec3 and readVec4 read Lua vectors, which reach JS as msgpack extensions ([8876b47](https://github.com/aicore8/aicore-packages/commit/8876b47ce8bcca3746be0a96b763e370204e025b))
+* **lib:** readZoneShape reads Lua vectors, new readVec2 for ground points ([5f96cd0](https://github.com/aicore8/aicore-packages/commit/5f96cd04d35e0b95f12c5b7ce3104567200dfc48))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @aicore8/mysql bumped from ^0.3.0 to ^0.3.1
+
 ## [0.11.0](https://github.com/aicore8/aicore-packages/compare/lib-v0.10.0...lib-v0.11.0) (2026-12-10)
 
 
