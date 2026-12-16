@@ -33,6 +33,11 @@ function callSafely(
   try {
     cb(...args);
   } catch (error) {
+    // A failed call into the caller's function: the runtime has already printed the caller's own script error in its
+    // console, and a reference left by a caller that stopped or restarted has no one to report to. Its message is the
+    // same for both ("the reference wasn't valid"), so printing it adds only a wrong lead; oxmysql is silent here too.
+    if (error instanceof Error && error.message.includes("nested ref call"))
+      return;
     console.log(
       `^1SCRIPT ERROR in invoking resource ${resource}: ${String(error)}^0`,
     );
