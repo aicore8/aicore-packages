@@ -40,15 +40,42 @@ export const oneArg =
     return parsed === null ? null : [parsed];
   };
 
-/** The x, y, z (and w) of `{ x, y, z }` or a Lua vector that arrived as `[x, y, z, w?]`. */
+/** Float count of each Lua vector's msgpack extension type: vector2 20, vector3 21, vector4 22 (quat 23 is no point). */
+const LUA_VECTOR_SIZE: Readonly<Record<number, number>> = {
+  20: 2,
+  21: 3,
+  22: 4,
+};
+
+/**
+ * The floats of a Lua vector: it reaches JS (export argument, event, callback) as a msgpack extension
+ * `{ type, buffer }` holding little-endian float32s, never as an array or `{ x, y, z }`. Anything else, or a buffer of
+ * the wrong length, is null.
+ */
+function luaVector(v: Record<string, unknown>): number[] | null {
+  const size = typeof v.type === "number" ? LUA_VECTOR_SIZE[v.type] : undefined;
+  const raw = v.buffer;
+  if (
+    size === undefined ||
+    !(raw instanceof Uint8Array) ||
+    raw.byteLength !== size * 4
+  )
+    return null;
+  // The decoder's buffer may be a view into a larger pooled one: read from its own offset.
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  return Array.from({ length: size }, (_, i) => view.getFloat32(i * 4, true));
+}
+
+/** The x, y, z (and w) of `{ x, y, z }`, a Lua vector, or an array `[x, y, z, w?]` (a Lua list, a JS caller). */
 function parts(value: unknown): unknown[] | null {
   if (Array.isArray(value)) return value;
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
+  if (v.buffer !== undefined) return luaVector(v);
   return [v.x, v.y, v.z, v.heading ?? v.w];
 }
 
-/** A point from client or export input: `{ x, y, z }` or a Lua vector `[x, y, z]`, every value finite; else null. */
+/** A point from client or export input: `{ x, y, z }`, a Lua vector3 / vector4 or `[x, y, z]`, every value finite; else null. */
 export function readVec3(
   value: unknown,
 ): { x: number; y: number; z: number } | null {
