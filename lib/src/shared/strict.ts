@@ -75,6 +75,14 @@ function parts(value: unknown): unknown[] | null {
   return [v.x, v.y, v.z, v.heading ?? v.w];
 }
 
+/** A ground point: `{ x, y }`, a Lua vector2 / vector3 or `[x, y]`, both finite (a z is ignored); else null. */
+export function readVec2(value: unknown): { x: number; y: number } | null {
+  const p = parts(value);
+  if (!p) return null;
+  const [x, y] = [readFinite(p[0]), readFinite(p[1])];
+  return x !== null && y !== null ? { x, y } : null;
+}
+
 /** A point from client or export input: `{ x, y, z }`, a Lua vector3 / vector4 or `[x, y, z]`, every value finite; else null. */
 export function readVec3(
   value: unknown,

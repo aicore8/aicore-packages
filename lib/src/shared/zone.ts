@@ -1,3 +1,4 @@
+import { readVec2, readVec3 } from "./strict";
 import type { Vec3 } from "./vec";
 
 /** Zone geometry (client `Zones`, server-side area checks). No natives. */
@@ -20,13 +21,8 @@ export function readZoneShape(v: unknown): ZoneShape | null {
   const s = v as Record<string, unknown>;
   const num = (x: unknown): x is number =>
     typeof x === "number" && Number.isFinite(x);
-  const vec = (x: unknown): Vec3 | null => {
-    if (typeof x !== "object" || x === null) return null;
-    const p = x as Record<string, unknown>;
-    return num(p.x) && num(p.y) && num(p.z) ? { x: p.x, y: p.y, z: p.z } : null;
-  };
   if (s.type === "sphere" || s.type === "cylinder") {
-    const center = vec(s.center);
+    const center = readVec3(s.center);
     if (!center || !num(s.radius)) return null;
     if (s.type === "sphere")
       return { type: "sphere", center, radius: s.radius };
@@ -43,10 +39,9 @@ export function readZoneShape(v: unknown): ZoneShape | null {
     return null;
   const points: Array<{ x: number; y: number }> = [];
   for (const p of s.points) {
-    if (typeof p !== "object" || p === null) return null;
-    const q = p as Record<string, unknown>;
-    if (!num(q.x) || !num(q.y)) return null;
-    points.push({ x: q.x, y: q.y });
+    const point = readVec2(p);
+    if (!point) return null;
+    points.push(point);
   }
   return points.length >= 3
     ? { type: "poly", points, minZ: s.minZ, maxZ: s.maxZ }

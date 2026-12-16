@@ -10,6 +10,7 @@ export {
   readId,
   readInt,
   readText,
+  readVec2,
   readVec3,
   readVec4,
 } from "./strict";
