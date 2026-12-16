@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/aicore8/aicore-packages/compare/mysql-v0.3.0...mysql-v0.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **mysql:** no misleading SCRIPT ERROR when a caller's callback reference fails, as in oxmysql ([c219900](https://github.com/aicore8/aicore-packages/commit/c2199004b6ecbc43ec1539b0ebdf00230c65f396))
+
 ## [0.3.0](https://github.com/aicore8/aicore-packages/compare/mysql-v0.2.1...mysql-v0.3.0) (2026-11-28)
 
 
